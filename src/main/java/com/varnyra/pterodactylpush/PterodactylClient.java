@@ -205,6 +205,26 @@ public class PterodactylClient {
         checkResponse(response.statusCode(), response.body());
     }
 
+    public void restartServer()
+            throws IOException, InterruptedException {
+
+        HttpRequest request = authorizedRequest(
+                "/api/client/servers/" + serverId + "/power"
+        )
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(
+                        "{\"signal\":\"restart\"}"
+                ))
+                .build();
+
+        HttpResponse<String> response = client.send(
+                request,
+                HttpResponse.BodyHandlers.ofString()
+        );
+
+        checkResponse(response.statusCode(), response.body());
+    }
+
     private void checkResponse(int status, String body)
             throws IOException {
 
