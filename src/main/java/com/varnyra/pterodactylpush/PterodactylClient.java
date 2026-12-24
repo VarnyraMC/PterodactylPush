@@ -1,4 +1,3 @@
-
 package com.varnyra.pterodactylpush;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -163,11 +162,6 @@ public class PterodactylClient {
             normalizedDirectory += "/";
         }
 
-        String directoryField =
-                "--" + boundary + "\r\n"
-                        + "Content-Disposition: form-data; name=\"directory\"\r\n\r\n"
-                        + normalizedDirectory + "\r\n";
-
         String fileHeader =
                 "--" + boundary + "\r\n"
                         + "Content-Disposition: form-data; name=\"files\"; filename=\""
@@ -179,14 +173,22 @@ public class PterodactylClient {
         HttpRequest.BodyPublisher body =
                 HttpRequest.BodyPublishers.concat(
                         HttpRequest.BodyPublishers.ofString(
-                                directoryField + fileHeader
+                                fileHeader
                         ),
                         HttpRequest.BodyPublishers.ofFile(file),
                         HttpRequest.BodyPublishers.ofString(footer)
                 );
 
+        // Wings reads the target directory from the query string, not the form body.
+        String uploadUrl = signedUrl
+                + (signedUrl.contains("?") ? "&" : "?")
+                + "directory="
+                + java.net.URLEncoder.encode(
+                normalizedDirectory, StandardCharsets.UTF_8
+        );
+
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(signedUrl))
+                .uri(URI.create(uploadUrl))
                 .timeout(Duration.ofMinutes(10))
                 .header(
                         "Content-Type",
