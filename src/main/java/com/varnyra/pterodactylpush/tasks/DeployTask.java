@@ -1,10 +1,10 @@
-
 package com.varnyra.pterodactylpush.tasks;
 
 import com.varnyra.pterodactylpush.PterodactylClient;
 
 import org.gradle.api.DefaultTask;
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.model.ObjectFactory;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.tasks.Input;
@@ -14,6 +14,7 @@ import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.work.DisableCachingByDefault;
 
+import javax.inject.Inject;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -44,6 +45,10 @@ public abstract class DeployTask extends DefaultTask {
 
     @Input
     public abstract ListProperty<String> getExcludes();
+
+    // Injected, so the task never touches the Project while it runs
+    @Inject
+    protected abstract ObjectFactory getObjects();
 
     @TaskAction
     public void deploy() throws Exception {
@@ -86,7 +91,7 @@ public abstract class DeployTask extends DefaultTask {
             );
         }
 
-        File[] files = getProject().fileTree(source, spec -> {
+        File[] files = getObjects().fileTree().from(source).matching(spec -> {
             spec.include(getIncludes().get());
             spec.exclude(getExcludes().get());
         }).getFiles().toArray(new File[0]);
